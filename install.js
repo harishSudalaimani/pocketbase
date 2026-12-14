@@ -1,12 +1,13 @@
 
 const https = require("https");
+const { URL: NodeURL } = require("node:url");
 const fs = require("fs");
 const path = require("path");
 const extract = require("extract-zip");
 
 const VERSION = "0.43.1";
 
-const URL =
+const DOWNLOAD_URL =
   `https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${VERSION}/pocketbase_${VERSION}_linux_arm64.zip`;
 
 const RUNTIME = path.join(__dirname, ".runtime");
@@ -20,11 +21,13 @@ function download(url, destination, redirects = 0) {
 
     https.get(url, (response) => {
       if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
-        const next = new URL(response.headers.location, url).toString();
+        const next = new NodeURL(
+          response.headers.location,
+          url
+        ).toString();
+
         response.resume();
-        return resolve(
-          download(next, destination, redirects + 1)
-        );
+        return resolve(download(next, destination, redirects + 1));
       }
 
       if (response.statusCode !== 200) {
@@ -56,7 +59,7 @@ async function main() {
 
   console.log(`Downloading PocketBase v${VERSION}...`);
 
-  await download(URL, ZIP);
+  await download(DOWNLOAD_URL, ZIP);
 
   console.log("Extracting PocketBase...");
 
@@ -75,6 +78,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error);
+  console.error("Installation failed:", error);
   process.exit(1);
 });
